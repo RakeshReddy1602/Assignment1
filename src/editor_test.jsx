@@ -1,7 +1,64 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Send, MessageCircle, Edit3, Check, X, Search, Loader2, Sparkles, FileText, Table, Scissors, Maximize2 } from 'lucide-react';
+import { callGemini } from './aiAPi';
 
-// Mock AI API function - replace with actual API calls
+
+
+// Mock web search function
+const webSearch = async (query) => {
+  await new Promise(resolve => setTimeout(resolve, 2000));
+  return `Search results for "${query}":
+
+**Latest Updates:**
+- Version 15.0 released with App Router improvements
+- Enhanced performance with React 18 features
+- Better TypeScript integration
+- Improved SEO capabilities
+
+**Key Features:**
+- Turbopack integration for faster builds
+- Enhanced Image optimization
+- Simplified data fetching patterns
+- Better error handling mechanisms
+
+These updates represent significant improvements in developer experience and application performance.`;
+};
+
+function LiveCollaborativeEditor() {
+  const [editorContent, setEditorContent] = useState(`# Welcome to Live Collaborative Editor
+
+
+This is a powerful editor with AI integration. Try these features:
+
+## Getting Started
+1. Select any text to see the floating toolbar
+2. Use the chat sidebar to interact with AI
+3. Apply AI suggestions directly to your content
+
+## Sample Content
+Here's some sample text you can experiment with. Try selecting this paragraph and use the "Edit with AI" option to see how AI can help improve your content.
+
+You can also ask the AI to search for information and insert it directly into the editor. The possibilities are endless!`);
+  
+  const [chatMessages, setChatMessages] = useState([
+    { role: 'assistant', content: 'Hi! I\'m your AI assistant. I can help you edit text, search for information, and improve your content. Try selecting some text in the editor or ask me anything!' }
+  ]);
+  const [inputMessage, setInputMessage] = useState('');
+  const [selectedText, setSelectedText] = useState('');
+  const [selectionStart, setSelectionStart] = useState(0);
+  const [selectionEnd, setSelectionEnd] = useState(0);
+  const [showToolbar, setShowToolbar] = useState(false);
+  const [toolbarPosition, setToolbarPosition] = useState({ x: 0, y: 0 });
+  const [showPreview, setShowPreview] = useState(false);
+  const [previewData, setPreviewData] = useState({ original: '', suggestion: '', action: '' });
+  const [isLoading, setIsLoading] = useState(false);
+  const [isChatLoading, setIsChatLoading] = useState(false);
+  const [agentMode, setAgentMode] = useState(false);
+  
+  const editorRef = useRef(null);
+  const chatContainerRef = useRef(null);
+
+  // Mock AI API function - replace with actual API calls
 const callAI = async (prompt, context = '') => {
   await new Promise(resolve => setTimeout(resolve, 1500));
   
@@ -38,62 +95,12 @@ This information can help inform your project decisions and implementation strat
   if (prompt.includes('grammar') || prompt.includes('fix')) {
     return context.replace(/\bi\b/g, 'I').replace(/\bits\b/g, "it's").replace(/\byour\b/g, 'you\'re');
   }
-  
-  return `I've processed your request: "${prompt}". ${context ? 'Based on the selected text, here\'s my suggestion: ' + context.substring(0, 100) + (context.length > 100 ? '...' : '') : 'How can I help you further?'}`;
+  console.log('called in editor');
+  const result = await callGemini(prompt, {context, editorContent});
+  return result;
+  // return `I've processed your request: "${prompt}". ${context ? 'Based on the selected text, here\'s my suggestion: ' + context.substring(0, 100) + (context.length > 100 ? '...' : '') : 'How can I help you further?'}`;
 };
 
-// Mock web search function
-const webSearch = async (query) => {
-  await new Promise(resolve => setTimeout(resolve, 2000));
-  return `Search results for "${query}":
-
-**Latest Updates:**
-- Version 15.0 released with App Router improvements
-- Enhanced performance with React 18 features
-- Better TypeScript integration
-- Improved SEO capabilities
-
-**Key Features:**
-- Turbopack integration for faster builds
-- Enhanced Image optimization
-- Simplified data fetching patterns
-- Better error handling mechanisms
-
-These updates represent significant improvements in developer experience and application performance.`;
-};
-
-function LiveCollaborativeEditor() {
-  const [editorContent, setEditorContent] = useState(`# Welcome to Live Collaborative Editor
-
-This is a powerful editor with AI integration. Try these features:
-
-## Getting Started
-1. Select any text to see the floating toolbar
-2. Use the chat sidebar to interact with AI
-3. Apply AI suggestions directly to your content
-
-## Sample Content
-Here's some sample text you can experiment with. Try selecting this paragraph and use the "Edit with AI" option to see how AI can help improve your content.
-
-You can also ask the AI to search for information and insert it directly into the editor. The possibilities are endless!`);
-  
-  const [chatMessages, setChatMessages] = useState([
-    { role: 'assistant', content: 'Hi! I\'m your AI assistant. I can help you edit text, search for information, and improve your content. Try selecting some text in the editor or ask me anything!' }
-  ]);
-  const [inputMessage, setInputMessage] = useState('');
-  const [selectedText, setSelectedText] = useState('');
-  const [selectionStart, setSelectionStart] = useState(0);
-  const [selectionEnd, setSelectionEnd] = useState(0);
-  const [showToolbar, setShowToolbar] = useState(false);
-  const [toolbarPosition, setToolbarPosition] = useState({ x: 0, y: 0 });
-  const [showPreview, setShowPreview] = useState(false);
-  const [previewData, setPreviewData] = useState({ original: '', suggestion: '', action: '' });
-  const [isLoading, setIsLoading] = useState(false);
-  const [isChatLoading, setIsChatLoading] = useState(false);
-  const [agentMode, setAgentMode] = useState(false);
-  
-  const editorRef = useRef(null);
-  const chatContainerRef = useRef(null);
 
   useEffect(() => {
     if (chatContainerRef.current) {
